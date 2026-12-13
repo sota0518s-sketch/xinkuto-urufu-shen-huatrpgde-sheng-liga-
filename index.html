@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陽炎の陰陽師 ～黎明の焔、正義の裁き～ | 新クトゥルフ神話TRPG 勝利確定BGM</title>
+  <style>
+    :root {
+      --bg-deep: #0b0916;
+      --bg-card: rgba(18, 14, 32, 0.78);
+      --gold: #f7c566;
+      --gold-bright: #ffe6a8;
+      --flame: #ff6230;
+      --dawn: #7aa8ff;
+      --text-main: #f7f3ea;
+      --text-muted: #b8aec9;
+      --border: rgba(247, 197, 102, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #20132e 0%, #0d0a1a 60%, #07050f 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    #visualizer-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 820px;
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 60px rgba(255, 130, 50, 0.08);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 197, 102, 0.35);
+      background: rgba(247, 197, 102, 0.09);
+      color: var(--gold-bright);
+    }
+
+    .badge.flame {
+      border-color: rgba(255, 98, 48, 0.45);
+      background: rgba(255, 98, 48, 0.14);
+      color: #ffb899;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 3.4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: linear-gradient(120deg, #fff5dc 0%, #f7c566 48%, #ff8547 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .now-section-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .now-section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .now-section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .now-section-mood {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* Controls */
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .play-btn {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f7c566 0%, #ff6b35 100%);
+      color: #160c08;
+      font-size: 1.35rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 24px rgba(255, 110, 48, 0.42);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .play-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 8px 30px rgba(255, 130, 58, 0.62);
+    }
+
+    .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .timeline-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-arc-bg {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      background: linear-gradient(
+        90deg,
+        #5f88e8 0%,
+        #7ba8ff 23%,
+        #f2a84b 32%,
+        #ff5c2b 55%,
+        #ff8f2b 69%,
+        #f7c566 80%,
+        #8db8ff 100%
+      );
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #9ec5ff 0%, #f7c566 40%, #ff6230 75%, #ffe7a8 100%);
+      border-radius: 999px;
+      box-shadow: 0 0 14px rgba(255, 140, 60, 0.7);
+      transition: width 0.08s linear;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mode & Volume Bar */
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--gold);
+      color: var(--text-main);
+    }
+
+    .mode-btn.active {
+      background: rgba(247, 197, 102, 0.18);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+      width: 96px;
+      cursor: pointer;
+    }
+
+    /* Chapters */
+    .chapters-title {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .chapter-card {
+      text-align: left;
+      font-family: inherit;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chapter-card:hover {
+      background: rgba(247, 197, 102, 0.09);
+      border-color: rgba(247, 197, 102, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .chapter-card.active {
+      background: linear-gradient(135deg, rgba(247, 197, 102, 0.16), rgba(255, 98, 48, 0.14));
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(247, 197, 102, 0.16);
+    }
+
+    .chapter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .chapter-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .chapter-time {
+      font-size: 0.75rem;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chapter-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Downloads */
+    .downloads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .dl-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #160c08;
+      background: linear-gradient(135deg, #ffe29e, #f7b74f);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .dl-link.secondary {
+      color: var(--gold-bright);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .dl-link:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .tip {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 560px) {
+      .container {
+        padding: 22px 16px;
+      }
+      .now-section-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .now-section-mood {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="visualizer-canvas"></canvas>
+
+  <main class="container">
+    <div class="badge-row">
+      <span class="badge">新クトゥルフ神話TRPG 勝利確定BGM</span>
+      <span class="badge">正義の陰陽師 × 太陽神クトゥグァ</span>
+      <span class="badge flame">Key: D Maj → E Maj 転調</span>
+    </div>
+
+    <header>
+      <h1>陽炎の陰陽師 ～黎明の焔、正義の裁き～</h1>
+      <p class="subtitle">
+        落ち着いたピアノの祈りから始まり、無意識に宿る太陽神の焔と共にサビで熱く燃え上がり、<br />
+        すべてを浄化した朝陽のピアノ旋律へと還る勝利テーマ。
+      </p>
+    </header>
+
+    <section class="now-section-banner">
+      <div>
+        <div class="now-section-label">CURRENT MOVEMENT</div>
+        <div class="now-section-title" id="current-title">I. 静寂の祈り — Calm Piano Intro</div>
+      </div>
+      <div class="now-section-mood" id="current-mood">澄んだソロピアノと小さな朝陽のきらめき</div>
+    </section>
+
+    <section class="player-controls">
+      <button class="play-btn" id="play-btn" aria-label="再生 / 一時停止">▶</button>
+      <div class="timeline-wrap">
+        <div class="progress-bar" id="progress-bar">
+          <div class="progress-arc-bg"></div>
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="time-row">
+          <span id="time-current">0:00</span>
+          <span id="time-total">3:15</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="utility-bar">
+      <div class="mode-group">
+        <button class="mode-btn active" data-mode="once">通常再生 (物語構成)</button>
+        <button class="mode-btn" data-mode="loop-all">全体ループ</button>
+        <button class="mode-btn" data-mode="loop-chorus">サビ・ループ (RP演出用)</button>
+        <button class="mode-btn" id="to-finale-btn" style="display:none;">✨ ピアノ終曲へ進む</button>
+      </div>
+      <div class="volume-wrap">
+        <span>音量</span>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+    </section>
+
+    <div class="chapters-title">STORY ARC / 楽曲構成（クリックで頭出し）</div>
+    <section class="chapters" id="chapters"></section>
+
+    <section class="downloads">
+      <a class="dl-link" href="bgm_solar_onmyoji_victory.mp3" download>⬇ MP3をダウンロード (320kbps / ココフォリア対応)</a>
+      <a class="dl-link secondary" href="bgm_solar_onmyoji_victory.mid" download>🎹 マルチトラックMIDI (.mid)</a>
+    </section>
+
+    <p class="tip">
+      TRPGセッションでの使い方：最終決戦の決定打や勝利確定宣言の瞬間に再生してください。<br />
+      「サビ・ループ」をONにしておくと、勝利RPが長引いても熱いサビを維持し、好きなタイミングで美しいピアノの終曲へ繋げられます。
+    </p>
+  </main>
+
+  <audio id="audio" src="bgm_solar_onmyoji_victory.mp3" preload="auto"></audio>
+
+  <script>
+    const CHAPTERS = [
+      {
+        id: "intro",
+        start: 0.0,
+        end: 44.42,
+        title: "I. 静寂の祈り",
+        tag: "0:00",
+        mood: "落ち着いたソロピアノと箏・チェレスタの朝陽のきらめき",
+        desc: "可愛らしくも真っ直ぐな陰陽師の祈り。静かなDメジャーのピアノから始まる。",
+        heat: 0.15
+      },
+      {
+        id: "awakening",
+        start: 44.42,
+        end: 59.89,
+        title: "II. 霊符、天を衝く",
+        tag: "0:44",
+        mood: "テンポ上昇・太鼓と箏が正義の決意に火を灯す",
+        desc: "勝利の確信。霊符を掲げると共にテンポが加速し、黄金の焔が立ち上る。",
+        heat: 0.55
+      },
+      {
+        id: "chorus1",
+        start: 59.89,
+        end: 87.72,
+        title: "III. 太陽の正義、勝利の焔",
+        tag: "1:00",
+        mood: "王道進行×箏・太鼓・弦楽・聖歌隊のアツいサビ！",
+        desc: "溢れる正義感が炸裂する熱いサビ。無意識の太陽神の祝福が響き渡る。",
+        heat: 0.92
+      },
+      {
+        id: "blessing",
+        start: 87.72,
+        end: 101.65,
+        title: "IV. 生ける炎の祝福",
+        tag: "1:28",
+        mood: "壮大な太陽のファンファーレと転調への高揚",
+        desc: "クトゥグァの宇宙的な太陽の煌めき（bVI→bVII→I）から全音上へ転調！",
+        heat: 0.95
+      },
+      {
+        id: "climax",
+        start: 101.65,
+        end: 129.37,
+        title: "V. 黎明の焔、完全勝利",
+        tag: "1:42",
+        mood: "Eメジャーへ転調・最高潮のクライマックス！",
+        desc: "眩い光と鉄琴の可愛らしい煌めき、フルオーケストラと太鼓で完全勝利！",
+        heat: 1.0
+      },
+      {
+        id: "outro",
+        start: 129.37,
+        end: 195.0,
+        title: "VI. 澄み渡る朝陽と祈り",
+        tag: "2:09",
+        mood: "熱狂が朝陽へ溶け、美しいソロピアノで静かに終幕",
+        desc: "転調後のEメジャーのまま冒頭旋律が蘇り、透き通るアルペジオで幕を閉じる。",
+        heat: 0.12
+      }
+    ];
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("play-btn");
+    const progressBar = document.getElementById("progress-bar");
+    const progressFill = document.getElementById("progress-fill");
+    const timeCurrent = document.getElementById("time-current");
+    const timeTotal = document.getElementById("time-total");
+    const volumeSlider = document.getElementById("volume-slider");
+    const currentTitle = document.getElementById("current-title");
+    const currentMood = document.getElementById("current-mood");
+    const chaptersEl = document.getElementById("chapters");
+    const modeBtns = document.querySelectorAll(".mode-btn[data-mode]");
+    const toFinaleBtn = document.getElementById("to-finale-btn");
+
+    let playMode = "once"; // once | loop-all | loop-chorus
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let currentHeat = 0.15;
+
+    audio.volume = parseFloat(volumeSlider.value);
+
+    // Build chapter cards
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "chapter-card" + (idx === 0 ? " active" : "");
+      btn.dataset.id = ch.id;
+      btn.innerHTML = `
+        <div class="chapter-head">
+          <span class="chapter-name">${ch.title}</span>
+          <span class="chapter-time">${ch.tag}</span>
+        </div>
+        <div class="chapter-desc">${ch.desc}</div>
+      `;
+      btn.addEventListener("click", () => {
+        ensureAudioContext();
+        audio.currentTime = ch.start;
+        if (audio.paused) {
+          audio.play();
+        }
+        updateUI();
+      });
+      chaptersEl.appendChild(btn);
+    });
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(audio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        src.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    playBtn.addEventListener("click", () => {
+      ensureAudioContext();
+      if (audio.paused) {
+        audio.play();
+      } else {
+        audio.pause();
+      }
+    });
+
+    audio.addEventListener("play", () => {
+      playBtn.textContent = "❚❚";
+    });
+
+    audio.addEventListener("pause", () => {
+      playBtn.textContent = "▶";
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      timeTotal.textContent = fmtTime(audio.duration);
+    });
+
+    audio.addEventListener("ended", () => {
+      if (playMode === "loop-all") {
+        audio.currentTime = 0;
+        audio.play();
+      } else {
+        playBtn.textContent = "▶";
+      }
+    });
+
+    volumeSlider.addEventListener("input", () => {
+      audio.volume = parseFloat(volumeSlider.value);
+    });
+
+    progressBar.addEventListener("click", (e) => {
+      if (!isFinite(audio.duration)) return;
+      ensureAudioContext();
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+      updateUI();
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playMode = btn.dataset.mode;
+        modeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        toFinaleBtn.style.display = playMode === "loop-chorus" ? "inline-block" : "none";
+      });
+    });
+
+    toFinaleBtn.addEventListener("click", () => {
+      playMode = "once";
+      modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "once"));
+      toFinaleBtn.style.display = "none";
+      if (audio.currentTime < 129.37) {
+        audio.currentTime = 129.37;
+      }
+      if (audio.paused) {
+        ensureAudioContext();
+        audio.play();
+      }
+    });
+
+    function getCurrentChapter(t) {
+      for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+        if (t >= CHAPTERS[i].start - 0.05) return CHAPTERS[i];
+      }
+      return CHAPTERS[0];
+    }
+
+    function updateUI() {
+      const t = audio.currentTime || 0;
+      const dur = audio.duration || 187.1;
+
+      // Chorus loop handling (loops Chorus 1 -> Blessing -> Climax smoothly!)
+      if (playMode === "loop-chorus" && !audio.paused && t >= 129.1) {
+        audio.currentTime = 59.89;
+      }
+
+      progressFill.style.width = `${Math.min(100, (t / dur) * 100)}%`;
+      timeCurrent.textContent = fmtTime(t);
+      if (isFinite(audio.duration)) {
+        timeTotal.textContent = fmtTime(audio.duration);
+      }
+
+      const ch = getCurrentChapter(t);
+      currentTitle.textContent = ch.title;
+      currentMood.textContent = ch.mood;
+      currentHeat += (ch.heat - currentHeat) * 0.08;
+
+      document.querySelectorAll(".chapter-card").forEach((el) => {
+        el.classList.toggle("active", el.dataset.id === ch.id);
+      });
+    }
+
+    audio.addEventListener("timeupdate", updateUI);
+
+    // =========================================================================
+    // Solar Onmyoji Canvas Visualizer (Seimei Kikyo Pentagram + Living Flame!)
+    // =========================================================================
+    const canvas = document.getElementById("visualizer-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0;
+
+    function resize() {
+      W = canvas.width = window.innerWidth * window.devicePixelRatio;
+      H = canvas.height = window.innerHeight * window.devicePixelRatio;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const particles = Array.from({ length: 78 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.2 + Math.random() * 2.8,
+      speed: 0.0004 + Math.random() * 0.0014,
+      drift: (Math.random() - 0.5) * 0.0007,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function drawPentagram(cx, cy, radius, angle, alpha) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.strokeStyle = `rgba(247, 197, 102, ${alpha})`;
+      ctx.lineWidth = 1.6 * window.devicePixelRatio;
+
+      // Outer sacred circles
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 1.08, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 130, 58, ${alpha * 0.65})`;
+      ctx.stroke();
+
+      // Five-pointed Seimei Kikyo star (晴明桔梗印)
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const idx = (i * 2) % 5;
+        const a = (idx * Math.PI * 2) / 5 - Math.PI / 2;
+        const px = Math.cos(a) * radius;
+        const py = Math.sin(a) * radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = `rgba(255, 224, 152, ${alpha})`;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    let animTime = 0;
+    function render() {
+      animTime += 0.016;
+      ctx.clearRect(0, 0, W, H);
+
+      let audioEnergy = 0.0;
+      if (analyser && freqData && !audio.paused) {
+        analyser.getByteFrequencyData(freqData);
+        let sum = 0;
+        for (let i = 0; i < 24; i++) sum += freqData[i];
+        audioEnergy = sum / (24 * 255);
+      }
+
+      const heat = currentHeat;
+      const pulse = 1 + audioEnergy * 0.35;
+      const cx = W * 0.5;
+      const cy = H * 0.44;
+      const baseR = Math.min(W, H) * 0.32 * pulse;
+
+      // Solar corona glow reacting to story arc & music
+      const grad = ctx.createRadialGradient(cx, cy, baseR * 0.06, cx, cy, baseR * 1.9);
+      const rCol = Math.round(120 + heat * 135);
+      const gCol = Math.round(150 - heat * 45);
+      const bCol = Math.round(240 - heat * 195);
+      grad.addColorStop(0, `rgba(${rCol}, ${gCol + 40}, ${bCol}, ${0.22 + heat * 0.16 + audioEnergy * 0.18})`);
+      grad.addColorStop(0.5, `rgba(247, 170, 72, ${0.06 + heat * 0.1 + audioEnergy * 0.08})`);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Rotating Onmyoji Seal
+      drawPentagram(cx, cy, baseR * 0.82, animTime * (0.08 + heat * 0.22), 0.12 + heat * 0.16 + audioEnergy * 0.2);
+
+      // Rising golden sunlight motes / Cthugha embers
+      const dpr = window.devicePixelRatio;
+      for (const p of particles) {
+        p.y -= p.speed * (0.7 + heat * 2.4 + audioEnergy * 2.2);
+        p.x += p.drift + Math.sin(animTime * 1.4 + p.phase) * 0.00035;
+        if (p.y < -0.05) {
+          p.y = 1.05;
+          p.x = Math.random();
+        }
+        if (p.x < 0) p.x += 1;
+        if (p.x > 1) p.x -= 1;
+
+        const px = p.x * W;
+        const py = p.y * H;
+        const rad = p.r * dpr * (0.85 + heat * 0.5 + audioEnergy * 0.6);
+        const alpha = 0.28 + 0.5 * Math.abs(Math.sin(animTime * 2 + p.phase));
+
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fillStyle = heat > 0.5
+          ? `rgba(255, ${Math.round(155 + 75 * Math.sin(p.phase))}, 72, ${alpha})`
+          : `rgba(215, 228, 255, ${alpha * 0.85})`;
+        ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
